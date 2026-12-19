@@ -148,6 +148,20 @@ describe('candidates', () => {
     expect(dedupe(all, { ...schema, indexes: [index('x', ['user_id'])] })).toHaveLength(all.length - 1)
   })
 
+  it('knows which columns a single-table query reads, so covering indexes are complete', () => {
+    const single = toPlanNode({
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'posts',
+      Alias: 'posts',
+      Filter: '(posts.user_id = 1)',
+      Output: ['id', 'lower(state)'],
+    })
+    const [only] = analyzeAccess(single)
+    expect(only.columns.sort()).toEqual(['id', 'state', 'user_id'])
+    const covering = proposeCandidates([only], schema).find((c) => c.include.length)
+    expect([...covering!.include].sort()).toEqual(['id', 'state'])
+  })
+
   it('uses GIN for arrays and keeps names within the Postgres limit', () => {
     const c = { name: 'n', table: 'posts', keys: ['tags'], include: [], where: null, reason: '' }
     expect(createIndexSql(c, schema, true)).toBe('CREATE INDEX CONCURRENTLY n ON posts USING gin (tags);')

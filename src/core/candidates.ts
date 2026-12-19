@@ -87,21 +87,35 @@ function collectColumns(nodes: PlanNode[], root: PlanNode, byAlias: Map<string, 
     .replace(/'(?:[^']|'')*'/g, "''")
   const refs = /(?<![\w."])("[^"]+"|[a-z_][a-z0-9_$]*)\.("[^"]+"|[a-z_][a-z0-9_$]*)/gi
   for (const [, alias, column] of text.matchAll(refs)) {
-    const access = byAlias.get(alias.replaceAll('"', ''))
-    const name = column.replaceAll('"', '')
-    if (access && !access.columns.includes(name)) access.columns.push(name)
+    addColumn(byAlias.get(alias.replaceAll('"', '')), column)
+  }
+  // With a single table, Postgres prints the output columns without the alias.
+  const [only, ...others] = byAlias.values()
+  if (!only || others.length) return
+  const output = nodes
+    .flatMap((n) => (!n.relation || n === root ? (n.output ?? []) : []))
+    .join(' ')
+    .replace(/'(?:[^']|'')*'|::[a-z_ ]+/gi, ' ')
+  // Function names and qualified references are skipped. Words that are not columns are dropped later.
+  for (const [, column] of output.matchAll(/(?<![\w."])("[^"]+"|[a-z_][a-z0-9_$]*)(?![\w$.(])/gi)) {
+    addColumn(only, column)
   }
 }
 
+function addColumn(access: TableAccess | undefined, column: string) {
+  const name = column.replaceAll('"', '')
+  if (access && !access.columns.includes(name)) access.columns.push(name)
+}
+
 export function candidateName(table: string, keys: string[], where: string | null): string {
-  const words = keys
-    .join('_')
-    .replace(/[^a-z0-9]+/gi, '_')
-    .replace(/^_+|_+$/g, '')
-  const base = `idx_${table}_${words}${where ? '_partial' : ''}`.toLowerCase()
-  if (base.length <= 60 && !where) return base
+  const parts = [table, ...keys, ...(where ? ['where', where] : [])]
+  const base = `idx_${parts.join('_')}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/_+$/, '')
+  if (base.length <= 60) return base
   let hash = 0
-  for (const c of base + (where ?? '')) hash = (hash * 31 + c.charCodeAt(0)) >>> 0
+  for (const c of parts.join('|')) hash = (hash * 31 + c.charCodeAt(0)) >>> 0
   return `${base.slice(0, 52)}_${hash.toString(36)}`
 }
 
@@ -160,7 +174,8 @@ export function proposeCandidates(access: TableAccess[], schema: Schema): Candid
 
     // Covering index: the lookup columns plus the few others the query reads.
     const lead = equality.length ? equality : a.joinColumns.slice(0, 1).map(ident)
-    const extra = a.columns.map(ident).filter((c) => !lead.includes(c))
+    const real = a.columns.filter((c) => table.columns.some((t) => t.name === c))
+    const extra = real.map(ident).filter((c) => !lead.includes(c))
     if (lead.length && extra.length >= 1 && extra.length <= 3) {
       add(lead, `covers ${extra.join(', ')}, so the table need not be read`, { include: extra })
     }
