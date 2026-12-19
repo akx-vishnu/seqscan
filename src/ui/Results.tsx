@@ -48,7 +48,7 @@ function Card({ rec, report, rank }: { rec: Recommendation; report: Report; rank
           <dd>{bytes(rec.sizeBytes)}</dd>
         </div>
         <div>
-          <dt>Added per 1,000 inserts</dt>
+          <dt>Extra per 1,000 inserts, roughly</dt>
           <dd>{rec.writeCostMs < 0.5 ? 'under 0.5 ms' : ms(rec.writeCostMs)}</dd>
         </div>
       </dl>
