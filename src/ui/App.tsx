@@ -87,7 +87,9 @@ export function App({ runner = runInWorker }: { runner?: Runner }) {
       </header>
       <main>
         <div className="intro">
-          <h1>Don&rsquo;t guess which index to add. Build each one and measure it.</h1>
+          <h1>
+            Don&rsquo;t guess which index to add. <em>Build each one and measure it.</em>
+          </h1>
           <p>
             SeqScan starts a real Postgres inside this tab, fills your schema with sample rows, builds candidate indexes
             one by one and keeps only those that make your queries faster. No database connection, no sign-up, and your
