@@ -1,0 +1,50 @@
+{
+  "name": "seqscan",
+  "version": "1.0.0",
+  "description": "Postgres index advisor that runs in the browser: builds candidate indexes on PGlite, measures each and keeps only what helps",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Akshaj V Nair",
+  "homepage": "https://seqscan.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akx-vishnu/seqscan.git"
+  },
+  "keywords": [
+    "postgresql",
+    "index-advisor",
+    "pglite",
+    "query-optimization",
+    "webassembly",
+    "explain-analyze"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
